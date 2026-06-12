@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard วิเคราะห์ความผิดปกติของเส้นทางการเงิน</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --blue: #2F5496; --blue-light: #4F81BD; --red: #C0504D; --green: #9BBB59; --orange: #F79646;
+  --bg: #f4f6fa; --card: #ffffff; --border: #e1e5ee;
+}
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; margin: 0; background: var(--bg); color: #222; }
+header { background: var(--blue); color: #fff; padding: 24px 32px; }
+header h1 { margin: 0 0 6px; font-size: 1.5rem; }
+header p { margin: 2px 0; font-size: 0.9rem; opacity: 0.9; }
+nav { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px; z-index: 10; }
+nav a { color: var(--blue); text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 0.9rem; font-weight: 600; }
+nav a:hover { background: var(--bg); }
+main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+section { background: var(--card); border-radius: 10px; padding: 20px 24px; margin-bottom: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+section h2 { margin-top: 0; color: var(--blue); border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+section h3 { color: #333; margin-top: 28px; }
+.kpi-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+.kpi { flex: 1; min-width: 180px; border-radius: 8px; padding: 14px 16px; color: #fff; }
+.kpi .label { font-size: 0.8rem; opacity: 0.9; }
+.kpi .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+.kpi.in { background: var(--blue-light); }
+.kpi.out { background: var(--red); }
+.kpi.cnt { background: var(--green); }
+.kpi.turn { background: var(--orange); }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+th { background: var(--blue); color: #fff; position: sticky; top: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pos { color: #2e7d32; }
+.neg { color: #c62828; }
+.total-row { font-weight: 700; background: #eef2f9; }
+.table-wrap { max-height: 460px; overflow-y: auto; }
+.chart-box { position: relative; height: 360px; margin-top: 16px; }
+.note { background: #fff8e1; border-left: 4px solid var(--orange); padding: 10px 14px; border-radius: 4px; margin: 10px 0; font-size: 0.9rem; }
+.findings li { margin-bottom: 8px; line-height: 1.5; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+small { color: #777; }
+footer { text-align: center; padding: 20px; color: #888; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dashboard วิเคราะห์ความผิดปกติของเส้นทางการเงิน</h1>
+  <p>กรณี: นาย ปัญญา ไกรภักดีกุล และเครือข่ายบัญชีที่เกี่ยวข้อง (6 บัญชี)</p>
+  <p>ช่วงข้อมูล: 1 ต.ค. 2566 - 19 ส.ค. 2568 | รวม 3,220 รายการ | ที่มา: ALL STM PANYA.xlsx (ชีต "รวมเรียงวันตัดซ้ำ FINAL")</p>
+</header>
+<nav>
+  <a href="#overview">ภาพรวม</a>
+  <a href="#counterparties">คู่ค้าหลัก</a>
+  <a href="#network">เครือข่ายภายใน</a>
+  <a href="#redflags">สัญญาณฟอกเงิน</a>
+  <a href="#merchants">ร้านค้า</a>
+  <a href="#turnover">เงินหมุนเวียน</a>
+  <a href="#wealth">ความร่ำรวยผิดปกติ</a>
+</nav>
+<main>
+
+<section id="overview">
+<h2>1. ภาพรวม เงินเข้า-เงินออก รายบัญชี</h2>
+<div class="kpi-row">
+  <div class="kpi in"><div class="label">เงินเข้ารวม (บาท)</div><div class="value">749,028,719</div></div>
+  <div class="kpi out"><div class="label">เงินออกรวม (บาท)</div><div class="value">802,792,713</div></div>
+  <div class="kpi cnt"><div class="label">จำนวนรายการทั้งหมด</div><div class="value">3,220</div></div>
+  <div class="kpi turn"><div class="label">Turnover รวม 2 บัญชีหลัก (บาท)</div><div class="value">1,058,823,722</div></div>
+</div>
+<div class="table-wrap">
+<table>
+<tr><th>เลขที่บัญชี</th><th>เจ้าของบัญชี</th><th>เงินเข้า (บาท)</th><th>จำนวนครั้งเข้า</th><th>เงินออก (บาท)</th><th>จำนวนครั้งออก</th><th>สุทธิ (บาท)</th></tr>
+<tr><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td class='num'>425,110,187.09</td><td class='num'>879</td><td class='num'>446,908,758.46</td><td class='num'>1722</td><td class='num neg'>-21,798,571.37</td></tr><tr><td>118-1-07307-1</td><td>นาย ปัญญา ไกรภักดีกุล (TTB)</td><td class='num'>291,844,784.60</td><td class='num'>325</td><td class='num'>274,705,756.60</td><td class='num'>580</td><td class='num pos'>17,139,028.00</td></tr><tr><td>388-2-18876-3</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td class='num'>16,146,247.00</td><td class='num'>87</td><td class='num'>56,771,398.00</td><td class='num'>176</td><td class='num neg'>-40,625,151.00</td></tr><tr><td>388-3-00418-2</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td class='num'>100,000.00</td><td class='num'>1</td><td class='num'>3,200.00</td><td class='num'>2</td><td class='num pos'>96,800.00</td></tr><tr><td>101-9-44453-6</td><td>MR PANYA KRAIPAKDEEKUL (BBL)</td><td class='num'>0.00</td><td class='num'>0</td><td class='num'>6,081,000.00</td><td class='num'>8</td><td class='num neg'>-6,081,000.00</td></tr><tr><td>014-8-11929-5</td><td>นาง ภัคญดา จั่นไร่ขิง (KTB)</td><td class='num'>15,827,500.00</td><td class='num'>21</td><td class='num'>18,322,600.00</td><td class='num'>52</td><td class='num neg'>-2,495,100.00</td></tr><tr class='total-row'><td colspan='2'>รวม</td><td class='num'>749,028,718.69</td><td class='num'>1313</td><td class='num'>802,792,713.06</td><td class='num'>2540</td><td class='num'>-53,763,994.37</td></tr>
+</table>
+</div>
+<div class="chart-box"><canvas id="acctChart"></canvas></div>
+
+<h3>ข้อสังเกตสำคัญ (Key Findings)</h3>
+<ul class="findings">
+<li>เงินไหลผ่านบัญชีทั้ง 6 รวมประมาณ 749 ล้านบาท (เข้า) และ 803 ล้านบาท (ออก) ในเวลาเพียง ~22 เดือน</li>
+<li>บัญชี KBANK 044-2-76003-9 และ TTB 118-1-07307-1 มี Turnover สูงถึง 680 และ 196 เท่าของยอดเงินเฉลี่ยในบัญชี</li>
+<li>ยอดเงินคงเหลือปลายเดือนมักใกล้ 0 บาท แม้มีเงินหมุนเวียนหลักสิบล้านบาทต่อเดือน บ่งชี้ลักษณะ "บัญชีทางผ่าน" (pass-through/mule account)</li>
+<li>มีผู้โอนเงินเข้าจากบุคคลภายนอกถึง 192 บัญชี โดย 63 บัญชี โอนเข้ารวมกันมากกว่า 1 ล้านบาท (รวม 375 ล้านบาท)</li>
+<li>พบรายการโอนเงินจำนวนกลมขนาดใหญ่ (>= 500,000 บาท) 466 รายการ รวม 591,700,000 บาท</li>
+<li>พบ 254 วัน ที่มีเงินเข้าและออกจำนวนมาก (>=500,000 บาท) ในวันเดียวกัน รวมมูลค่า 437,886,499 บาท เข้าข่าย "พักเงินแล้วโอนต่อ" (layering)</li>
+<li>พบรายการใกล้เกณฑ์รายงานธุรกรรม 2,000,000 บาท จำนวน 25 รายการ (1.8-2.0 ล้านบาท) รวม 47,554,231 บาท เข้าข่ายโครงสร้างหลีกเลี่ยงการรายงาน (structuring)</li>
+<li>รายจ่ายซื้อสินค้า/บริการจริงผ่านบัตร/ชำระเงินรวมเพียง ~1,943,639 บาท (0.26% ของเงินที่ไหลผ่าน) สะท้อนว่าเงินส่วนใหญ่ไม่ได้ใช้เพื่อการบริโภคปกติ</li>
+</ul>
+<div class="note"><b>สรุป:</b> ลักษณะธุรกรรมเข้าข่ายการฟอกเงิน/บัญชีม้า (mule account) สูง ควรตรวจสอบที่มาของเงินจากผู้โอน 63 รายที่โอนเข้ารวม >1 ล้านบาท และเส้นทางเงินที่ไหลออกไปยัง 41 บัญชีปลายทางที่ได้รับ >1 ล้านบาท (รวม 436 ล้านบาท) เพิ่มเติม</div>
+</section>
+
+<section id="counterparties">
+<h2>2. คู่ค้าหลัก (Top Counterparties)</h2>
+<div class="grid2">
+<div>
+<h3>ผู้โอนเงินเข้าสูงสุด 15 อันดับ</h3>
+<div class="table-wrap"><table><tr><th>#</th><th>ชื่อ | เลขบัญชี</th><th>จำนวนเงินรวม (บาท)</th><th>จำนวนครั้ง</th></tr><tr><td>1</td><td>นาย ปัญญา  ไกรภักดีกุล | 044-2-76003-9</td><td class='num'>245,776,172.00</td><td class='num'>372</td></tr><tr><td>2</td><td>นาย ปัญญา ไกรภักดีกุล | 388-2-18876-3</td><td class='num'>56,771,398.00</td><td class='num'>176</td></tr><tr><td>3</td><td>น.ส.ดรณ์ เทียนถาวรวงษ์ | 003-2-03142-2</td><td class='num'>52,681,000.00</td><td class='num'>32</td></tr><tr><td>4</td><td>น.ส. ดรณ์ เทียนถาวรวงษ์ | 003-2-03142-2</td><td class='num'>43,826,436.00</td><td class='num'>43</td></tr><tr><td>5</td><td>MS. DORN TEANTAVORNWONG | 101-7-67079-3</td><td class='num'>25,730,900.00</td><td class='num'>21</td></tr><tr><td>6</td><td>นาย จรูญ ขนอม | 613-2-04998-8</td><td class='num'>24,665,000.00</td><td class='num'>19</td></tr><tr><td>7</td><td>นาย อัณณพ ล้วนพร | 697-2-08967-0</td><td class='num'>21,630,750.00</td><td class='num'>30</td></tr><tr><td>8</td><td>นาย ณัฐพงษ์ ชวาลรัตนสกุล | 193-1-10507-4</td><td class='num'>20,923,231.27</td><td class='num'>19</td></tr><tr><td>9</td><td>นาง ภัคญดา จั่นไร่ขิง | 014-8-11929-5</td><td class='num'>18,322,600.00</td><td class='num'>52</td></tr><tr><td>10</td><td>nan | ฝากเงินสด</td><td class='num'>15,168,000.00</td><td class='num'>15</td></tr><tr><td>11</td><td>นาย กฤษฎา เดี้ยมมณี | 735-2-45364-6</td><td class='num'>11,890,000.00</td><td class='num'>21</td></tr><tr><td>12</td><td>นาย อรรถพล บุญธรรม | 163-8-53199-9</td><td class='num'>8,700,000.00</td><td class='num'>2</td></tr><tr><td>13</td><td>MR PANYA KRAIPAKDEEKUL | 118-1-07307-1</td><td class='num'>8,633,600.00</td><td class='num'>22</td></tr><tr><td>14</td><td>นาย ชูศักดิ์ จารุศิริพิพัฒน์ | 474-2-16088-8</td><td class='num'>8,000,000.00</td><td class='num'>2</td></tr><tr><td>15</td><td>MR JAROON KHANOM | 683-2-09651-2</td><td class='num'>7,980,000.00</td><td class='num'>5</td></tr></table></div>
+<div class="chart-box"><canvas id="sendersChart"></canvas></div>
+</div>
+<div>
+<h3>ผู้รับเงินโอนสูงสุด 20 อันดับ</h3>
+<div class="table-wrap"><table><tr><th>#</th><th>ชื่อ | เลขบัญชี</th><th>จำนวนเงินรวม (บาท)</th><th>จำนวนครั้ง</th></tr><tr><td>1</td><td>นาย ปัญญา ไกรภักดีกุล | 118-1-07307-1</td><td class='num'>228,186,000.00</td><td class='num'>278</td></tr><tr><td>2</td><td>nan | ถอนเงิน</td><td class='num'>182,621,600.00</td><td class='num'>382</td></tr><tr><td>3</td><td>น.ส.ดรณ์ เทียนถาวรวงษ์ | 003-2-03142-2</td><td class='num'>93,211,740.00</td><td class='num'>184</td></tr><tr><td>4</td><td>นาย ปัญญา  ไกรภักดีกุล | 044-2-76003-9</td><td class='num'>76,913,198.00</td><td class='num'>244</td></tr><tr><td>5</td><td>น.ส. ดรณ์ เทียนถาวรวงษ์ | 003-2-03142-2</td><td class='num'>24,880,740.00</td><td class='num'>135</td></tr><tr><td>6</td><td>นาย จรูญ ขนอม | 613-2-04998-8</td><td class='num'>21,890,000.00</td><td class='num'>35</td></tr><tr><td>7</td><td>นาย ปัญญา ไกรภักดีกุล | 388-2-18876-3</td><td class='num'>16,146,247.00</td><td class='num'>87</td></tr><tr><td>8</td><td>นาง ภัคญดา จั่นไร่ขิง | 014-8-11929-5</td><td class='num'>15,827,500.00</td><td class='num'>21</td></tr><tr><td>9</td><td>นาย อัณณพ ล้วนพร | 697-2-08967-0</td><td class='num'>14,568,000.00</td><td class='num'>24</td></tr><tr><td>10</td><td>นาย อรรถพล บุญธรรม | 163-8-53199-9</td><td class='num'>8,700,000.00</td><td class='num'>2</td></tr><tr><td>11</td><td>นาย โกมินทร์ ศรีวรพรรณ์ | 021-8-17799-9</td><td class='num'>5,670,000.00</td><td class='num'>18</td></tr><tr><td>12</td><td>นาย สุรพันธ์  บุญจักรศิลป์ | 422-1-00046-9</td><td class='num'>5,292,346.00</td><td class='num'>23</td></tr><tr><td>13</td><td>นาย สุรศักดิ์ เอี่ยมสอาด | 024-8-38066-7</td><td class='num'>5,250,000.00</td><td class='num'>3</td></tr><tr><td>14</td><td>นาย กฤษฎา ไทยสำราญ | 108-1-97264-4</td><td class='num'>5,120,000.00</td><td class='num'>4</td></tr><tr><td>15</td><td>น.ส.ดรณ์ เทียนถาวรวงษ์ | 003-2-06666-8</td><td class='num'>4,961,000.00</td><td class='num'>4</td></tr><tr><td>16</td><td>นาย สุวรรณชัย ศรีวุทธิกนันท์ | 144-2-50647-3</td><td class='num'>4,500,000.00</td><td class='num'>1</td></tr><tr><td>17</td><td>น.ส. ชวณา แก้วฤทธิเดช | 742-2-14732-7</td><td class='num'>3,815,000.00</td><td class='num'>6</td></tr><tr><td>18</td><td>นาย เผด็จ ดวงวิชัย | 697-2-00488-8</td><td class='num'>3,670,000.00</td><td class='num'>3</td></tr><tr><td>19</td><td>นาย กฤษฎา เดี้ยมมณี | 735-2-45364-6</td><td class='num'>3,474,000.00</td><td class='num'>14</td></tr><tr><td>20</td><td>MR. NG KOK SENG - | 687-2-06572-3</td><td class='num'>3,240,000.00</td><td class='num'>6</td></tr></table></div>
+<div class="chart-box"><canvas id="recipientsChart"></canvas></div>
+</div>
+</div>
+</section>
+
+<section id="network">
+<h2>3. เส้นทางภายในเครือข่าย (Internal Transfers)</h2>
+<p>มีการโอนเงินระหว่าง 5 บัญชีของนายปัญญา และบัญชีของนางภัคญดา (014-8-11929-5) รวม <b>633</b> รายการ
+มูลค่ารวม <b>337,182,970.00</b> บาท ซึ่งเข้าข่ายการพักเงิน/โยกย้ายเงินระหว่างบัญชีของกลุ่มเดียวกัน (layering)</p>
+<div class="table-wrap">
+<table><tr><th>จากบัญชี</th><th>เจ้าของ</th><th>ไปบัญชี</th><th>เจ้าของ</th><th>จำนวนเงินรวม (บาท)</th><th>จำนวนครั้ง</th></tr><tr><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td>118-1-07307-1</td><td>นาย ปัญญา ไกรภักดีกุล (TTB)</td><td class='num'>215,297,425.00</td><td class='num'>264</td></tr><tr><td>388-2-18876-3</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td class='num'>44,472,798.00</td><td class='num'>161</td></tr><tr><td>014-8-11929-5</td><td>นาง ภัคญดา จั่นไร่ขิง (KTB)</td><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td class='num'>17,722,600.00</td><td class='num'>51</td></tr><tr><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td>014-8-11929-5</td><td>นาง ภัคญดา จั่นไร่ขิง (KTB)</td><td class='num'>15,827,500.00</td><td class='num'>21</td></tr><tr><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td>388-2-18876-3</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td class='num'>14,551,247.00</td><td class='num'>86</td></tr><tr><td>388-2-18876-3</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td>118-1-07307-1</td><td>นาย ปัญญา ไกรภักดีกุล (TTB)</td><td class='num'>12,298,600.00</td><td class='num'>15</td></tr><tr><td>118-1-07307-1</td><td>นาย ปัญญา ไกรภักดีกุล (TTB)</td><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td class='num'>8,633,600.00</td><td class='num'>22</td></tr><tr><td>101-9-44453-6</td><td>MR PANYA KRAIPAKDEEKUL (BBL)</td><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td class='num'>6,081,000.00</td><td class='num'>8</td></tr><tr><td>118-1-07307-1</td><td>นาย ปัญญา ไกรภักดีกุล (TTB)</td><td>388-2-18876-3</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td class='num'>1,595,000.00</td><td class='num'>1</td></tr><tr><td>014-8-11929-5</td><td>นาง ภัคญดา จั่นไร่ขิง (KTB)</td><td>118-1-07307-1</td><td>นาย ปัญญา ไกรภักดีกุล (TTB)</td><td class='num'>600,000.00</td><td class='num'>1</td></tr><tr><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td>388-3-00418-2</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td class='num'>100,000.00</td><td class='num'>1</td></tr><tr><td>388-3-00418-2</td><td>นาย ปัญญา ไกรภักดีกุล (SCB)</td><td>044-2-76003-9</td><td>นาย ปัญญา ไกรภักดีกุล (KBANK)</td><td class='num'>3,200.00</td><td class='num'>2</td></tr></table>
+</div>
+</section>
+
+<section id="redflags">
+<h2>4. สัญญาณฟอกเงิน (AML Red Flags)</h2>
+
+<h3>4.1 รายการใกล้เกณฑ์รายงาน 2,000,000 บาท (Structuring)</h3>
+<p class="neg">พบ <b>25</b> รายการที่มีมูลค่าระหว่าง 1.8-2.0 ล้านบาท รวมมูลค่า <b>47,554,231.27</b> บาท
+ซึ่งใกล้เคียงเกณฑ์การรายงานธุรกรรมขนาดใหญ่ 2,000,000 บาท เข้าข่ายการแบ่งโอนเพื่อหลีกเลี่ยงการรายงาน</p>
+
+<h3>4.2 รายการโอนจำนวนกลมขนาดใหญ่ (Round-number Transfers)</h3>
+<p>จากรายการที่มีมูลค่า >= 500,000 บาท ทั้งหมด <b>785</b> รายการ พบว่า <b>466</b> รายการ
+เป็นจำนวนเงินกลม (หารด้วย 100,000 ลงตัว) รวมมูลค่า <b>591,700,000.00</b> บาท ดังนี้</p>
+<div class="table-wrap"><table><tr><th>จำนวนเงิน (บาท)</th><th>จำนวนครั้ง</th></tr><tr><td class='num'>500,000</td><td class='num'>98</td></tr><tr><td class='num'>2,000,000</td><td class='num'>86</td></tr><tr><td class='num'>1,000,000</td><td class='num'>70</td></tr><tr><td class='num'>600,000</td><td class='num'>43</td></tr><tr><td class='num'>700,000</td><td class='num'>28</td></tr><tr><td class='num'>800,000</td><td class='num'>20</td></tr><tr><td class='num'>3,000,000</td><td class='num'>16</td></tr><tr><td class='num'>1,200,000</td><td class='num'>15</td></tr><tr><td class='num'>1,100,000</td><td class='num'>15</td></tr><tr><td class='num'>1,400,000</td><td class='num'>13</td></tr><tr><td class='num'>1,500,000</td><td class='num'>13</td></tr><tr><td class='num'>900,000</td><td class='num'>8</td></tr><tr><td class='num'>1,900,000</td><td class='num'>6</td></tr><tr><td class='num'>4,000,000</td><td class='num'>5</td></tr><tr><td class='num'>1,800,000</td><td class='num'>5</td></tr></table></div>
+
+<h3>4.3 วันที่มีเงินเข้า-ออกจำนวนมากในวันเดียวกัน (Pass-through Days) - 15 อันดับแรก</h3>
+<p>พบทั้งหมด <b>254</b> วัน ที่มีทั้งเงินเข้าและเงินออก >= 500,000 บาทในวันเดียวกัน รวมมูลค่าที่ผ่านเข้า-ออก <b>437,886,499.36</b> บาท</p>
+<div class="table-wrap"><table><tr><th>วันที่</th><th>บัญชี</th><th>เงินเข้า (บาท)</th><th>เงินออก (บาท)</th><th>มูลค่าที่ผ่านเข้า-ออก (บาท)</th></tr><tr><td>2023-12-21</td><td>044-2-76003-9</td><td class='num'>8,280,000.00</td><td class='num'>8,525,385.00</td><td class='num'>8,280,000.00</td></tr><tr><td>2024-07-15</td><td>118-1-07307-1</td><td class='num'>7,595,000.00</td><td class='num'>7,592,600.00</td><td class='num'>7,592,600.00</td></tr><tr><td>2024-04-17</td><td>118-1-07307-1</td><td class='num'>6,790,760.00</td><td class='num'>6,789,600.00</td><td class='num'>6,789,600.00</td></tr><tr><td>2024-01-18</td><td>044-2-76003-9</td><td class='num'>6,360,000.00</td><td class='num'>5,536,814.50</td><td class='num'>5,536,814.50</td></tr><tr><td>2024-07-02</td><td>044-2-76003-9</td><td class='num'>6,260,000.00</td><td class='num'>5,000,000.00</td><td class='num'>5,000,000.00</td></tr><tr><td>2024-07-26</td><td>044-2-76003-9</td><td class='num'>4,980,000.00</td><td class='num'>5,621,000.00</td><td class='num'>4,980,000.00</td></tr><tr><td>2024-07-30</td><td>044-2-76003-9</td><td class='num'>5,999,900.00</td><td class='num'>4,802,990.00</td><td class='num'>4,802,990.00</td></tr><tr><td>2024-08-05</td><td>118-1-07307-1</td><td class='num'>4,687,999.60</td><td class='num'>5,790,000.00</td><td class='num'>4,687,999.60</td></tr><tr><td>2024-04-09</td><td>118-1-07307-1</td><td class='num'>4,630,000.00</td><td class='num'>6,859,500.00</td><td class='num'>4,630,000.00</td></tr><tr><td>2024-07-23</td><td>118-1-07307-1</td><td class='num'>4,590,000.00</td><td class='num'>6,620,000.00</td><td class='num'>4,590,000.00</td></tr><tr><td>2024-08-19</td><td>044-2-76003-9</td><td class='num'>4,450,000.00</td><td class='num'>5,775,020.00</td><td class='num'>4,450,000.00</td></tr><tr><td>2024-07-01</td><td>118-1-07307-1</td><td class='num'>4,495,000.00</td><td class='num'>4,392,500.00</td><td class='num'>4,392,500.00</td></tr><tr><td>2024-04-17</td><td>044-2-76003-9</td><td class='num'>4,350,000.00</td><td class='num'>4,915,119.00</td><td class='num'>4,350,000.00</td></tr><tr><td>2024-06-17</td><td>118-1-07307-1</td><td class='num'>4,167,000.00</td><td class='num'>4,166,600.00</td><td class='num'>4,166,600.00</td></tr><tr><td>2024-01-30</td><td>044-2-76003-9</td><td class='num'>4,093,000.00</td><td class='num'>4,150,000.00</td><td class='num'>4,093,000.00</td></tr></table></div>
+
+<h3>4.4 รายการโอนเงินมูลค่าสูงสุด 15 อันดับ</h3>
+<div class="table-wrap"><table><tr><th>วันที่</th><th>ประเภท</th><th>ต้นทาง</th><th>ปลายทาง</th><th>จำนวนเงิน (บาท)</th></tr><tr><td>2023-12-20</td><td>ฝากด้วยเช็ค</td><td>163-8-53199-9<br><small>นาย อรรถพล บุญธรรม</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>7,900,000.00</td></tr><tr><td>2023-12-21</td><td>เช็คคืน</td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td>163-8-53199-9<br><small>นาย อรรถพล บุญธรรม</small></td><td class='num'>7,900,000.00</td></tr><tr><td>2024-07-30</td><td>รับโอนเงินบาทเนต</td><td>1013447<br><small>DORN TEANTAVORNWONG</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>5,999,900.00</td></tr><tr><td>2023-12-21</td><td>รับโอนเงิน</td><td>474-2-16088-8<br><small>นาย ชูศักดิ์ จารุศิริพิพัฒน์</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>5,000,000.00</td></tr><tr><td>2023-11-12</td><td>โอนเงิน</td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td>144-2-50647-3<br><small>นาย สุวรรณชัย ศรีวุทธิกนันท์</small></td><td class='num'>4,500,000.00</td></tr><tr><td>2025-01-23</td><td>ฝากด้วยเช็ค</td><td>118-1-07307-1<br><small>nan</small></td><td>003-2-03142-2<br><small>น.ส.ดรณ์ เทียนถาวรวงษ์</small></td><td class='num'>4,000,000.00</td></tr><tr><td>2023-11-15</td><td>รับโอนเงิน</td><td>735-2-45364-6<br><small>นาย กฤษฎา เดี้ยมมณี</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>4,000,000.00</td></tr><tr><td>2025-01-15</td><td>เช็คคืน</td><td>003-2-03142-2<br><small>น.ส.ดรณ์ เทียนถาวรวงษ์</small></td><td>118-1-07307-1<br><small>nan</small></td><td class='num'>4,000,000.00</td></tr><tr><td>2025-01-24</td><td>เช็คคืน</td><td>003-2-03142-2<br><small>น.ส.ดรณ์ เทียนถาวรวงษ์</small></td><td>118-1-07307-1<br><small>nan</small></td><td class='num'>4,000,000.00</td></tr><tr><td>2025-01-14</td><td>ฝากด้วยเช็ค</td><td>118-1-07307-1<br><small>nan</small></td><td>003-2-03142-2<br><small>น.ส.ดรณ์ เทียนถาวรวงษ์</small></td><td class='num'>4,000,000.00</td></tr><tr><td>2024-05-04</td><td>รับโอนเงิน</td><td>613-2-04998-8<br><small>นาย จรูญ ขนอม</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>3,920,000.00</td></tr><tr><td>2024-06-24</td><td>รับโอนเงิน</td><td>613-2-04998-8<br><small>นาย จรูญ ขนอม</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>3,920,000.00</td></tr><tr><td>2024-02-29</td><td>ฝากด้วยเช็ค</td><td>096-1-04028-0<br><small>น.ส. ดรณ์ เทียนถาวรวงษ์</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>3,853,000.00</td></tr><tr><td>2023-11-14</td><td>รับโอนเงิน</td><td>735-2-45364-6<br><small>นาย กฤษฎา เดี้ยมมณี</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>3,800,000.00</td></tr><tr><td>2024-01-18</td><td>รับโอนเงิน</td><td>003-2-03142-2<br><small>น.ส. ดรณ์ เทียนถาวรวงษ์</small></td><td>044-2-76003-9<br><small>นาย ปัญญา  ไกรภักดีกุล</small></td><td class='num'>3,710,000.00</td></tr></table></div>
+
+<h3>4.5 ธุรกรรมเงินสด</h3>
+<p>ฝากเงินสด <b>15</b> รายการ รวม <b>15,168,000.00</b> บาท |
+ถอนเงินสด <b>423</b> รายการ รวม <b>183,082,600.00</b> บาท</p>
+
+<h3>มูลค่าธุรกรรมรวมรายเดือน</h3>
+<div class="chart-box"><canvas id="monthlyChart"></canvas></div>
+</section>
+
+<section id="merchants">
+<h2>5. รายจ่ายร้านค้า/บริการ (Merchant Spending)</h2>
+<p>รายจ่ายผ่านบัตร/การชำระเงิน (ประเภท "ชำระด้วยบัตรเดบิต" และ "ชำระเงิน") รวม <b>496</b> รายการ
+มูลค่า <b>1,943,639.00</b> บาท คิดเป็นเพียง <b>0.26%</b> ของเงินเข้ารวมทั้งหมด (749,028,719 บาท)
+สะท้อนว่าเงินส่วนใหญ่ที่ไหลผ่านบัญชีไม่ได้ถูกใช้เพื่อการอุปโภคบริโภคตามปกติ</p>
+<div class="grid2">
+<div class="table-wrap">
+<table><tr><th>#</th><th>ร้านค้า/บริษัท</th><th>จำนวนเงินรวม (บาท)</th><th>จำนวนครั้ง</th></tr><tr><td>1</td><td>ADVANCED WIRELESS NETWORK CO., LTD.</td><td class='num'>103,862.00</td><td class='num'>3</td></tr><tr><td>2</td><td>BANK OF AYUD</td><td class='num'>96,664.00</td><td class='num'>6</td></tr><tr><td>3</td><td>CENTRAL PLAZA HOTEL PUBLIC COMPANY</td><td class='num'>84,649.14</td><td class='num'>2</td></tr><tr><td>4</td><td>บริษัท แอดวานซ์ เอ็มเปย์ จำกัด</td><td class='num'>77,813.65</td><td class='num'>31</td></tr><tr><td>5</td><td>SIAM PARAGON RETAIL CO.,LTD. HEAD OFFICE</td><td class='num'>62,014.37</td><td class='num'>6</td></tr><tr><td>6</td><td>เอไอเอ</td><td class='num'>52,765.69</td><td class='num'>3</td></tr><tr><td>7</td><td>อีซี่พาส</td><td class='num'>51,900.00</td><td class='num'>42</td></tr><tr><td>8</td><td>ประกันชีวิตรายบุคคล-โตเกียวมารีน</td><td class='num'>41,368.00</td><td class='num'>2</td></tr><tr><td>9</td><td>wirath teantavornwon</td><td class='num'>28,762.00</td><td class='num'>4</td></tr><tr><td>10</td><td>ไลน์แมน</td><td class='num'>20,394.00</td><td class='num'>23</td></tr><tr><td>11</td><td>GAGAN (THAILAND) CO.,LTD.</td><td class='num'>14,142.00</td><td class='num'>1</td></tr><tr><td>12</td><td>อิซากายะ เอ็น (ชื่อบัญชี: บจก. อิซากายะ เอ็น)</td><td class='num'>13,611.50</td><td class='num'>1</td></tr><tr><td>13</td><td>PHYATHAI 3 HOSPITAL</td><td class='num'>13,134.00</td><td class='num'>2</td></tr><tr><td>14</td><td>บริษัท ซีพี แอ็กซ์ตร้า จำกัด (มหาชน)</td><td class='num'>12,861.00</td><td class='num'>1</td></tr><tr><td>15</td><td>SUANKULARB WITAYALAI SCHOOL</td><td class='num'>12,500.00</td><td class='num'>1</td></tr><tr><td>16</td><td>ทีคิวเอ็ม อินชัวร์รันส์</td><td class='num'>12,206.03</td><td class='num'>1</td></tr><tr><td>17</td><td>ซีซีดับเบิ้ลโอ เซ็นทรัลจันทบุรี (ชื่อบัญชี: บริษัท ยัสปาล จำกัด (มหาชน))</td><td class='num'>10,940.00</td><td class='num'>1</td></tr><tr><td>18</td><td>CENTRAL DEPARTMENT STORE CO.,LTD.</td><td class='num'>10,850.00</td><td class='num'>1</td></tr><tr><td>19</td><td>ทรูมูฟ เอช เติมเงิน</td><td class='num'>9,800.00</td><td class='num'>15</td></tr><tr><td>20</td><td>Ksher_HAIDILAO CTW ONLINE</td><td class='num'>7,594.00</td><td class='num'>1</td></tr></table>
+</div>
+<div class="chart-box"><canvas id="merchantChart"></canvas></div>
+</div>
+</section>
+
+<section id="turnover">
+<h2>6. เงินหมุนเวียนและยอดคงเหลือรายเดือน (Turnover &amp; Balance Trend)</h2>
+
+<h3>บัญชี KBANK 044-2-76003-9 (ปัญญา)</h3>
+<p>ยอดเฉลี่ย <b>1,251,692</b> บาท | Turnover รวม <b>850,526,206</b> บาท |
+อัตรา Turnover/ยอดเฉลี่ย = <b>679.5 เท่า</b> | ยอดสูงสุด 13,102,536 บาท | ยอดต่ำสุด 3 บาท</p>
+<div class="grid2">
+<div class="chart-box"><canvas id="bal044Chart"></canvas></div>
+<div class="chart-box"><canvas id="io044Chart"></canvas></div>
+</div>
+<div class="table-wrap"><table><tr><th>เดือน</th><th>เงินเข้า (บาท)</th><th>เงินออก (บาท)</th><th>Turnover (บาท)</th><th>ยอดคงเหลือสิ้นเดือน (บาท)</th><th>จำนวนรายการ</th></tr><tr><td>2023-10</td><td class='num'>16,189,830.00</td><td class='num'>14,368,809.53</td><td class='num'>30,558,639.53</td><td class='num'>2,101,298.84</td><td class='num'>104</td></tr><tr><td>2023-11</td><td class='num'>31,661,300.00</td><td class='num'>29,296,807.86</td><td class='num'>60,958,107.86</td><td class='num'>4,465,790.98</td><td class='num'>110</td></tr><tr><td>2023-12</td><td class='num'>29,249,214.25</td><td class='num'>30,363,962.02</td><td class='num'>59,613,176.27</td><td class='num'>3,351,043.21</td><td class='num'>120</td></tr><tr><td>2024-01</td><td class='num'>34,562,202.00</td><td class='num'>35,298,330.79</td><td class='num'>69,860,532.79</td><td class='num'>764,914.42</td><td class='num'>146</td></tr><tr><td>2024-02</td><td class='num'>33,667,423.71</td><td class='num'>34,361,876.35</td><td class='num'>68,029,300.06</td><td class='num'>1,920,461.78</td><td class='num'>131</td></tr><tr><td>2024-03</td><td class='num'>35,880,869.00</td><td class='num'>36,684,852.92</td><td class='num'>72,565,721.92</td><td class='num'>1,116,477.86</td><td class='num'>148</td></tr><tr><td>2024-04</td><td class='num'>29,038,045.41</td><td class='num'>29,727,780.18</td><td class='num'>58,765,825.59</td><td class='num'>68,743.09</td><td class='num'>135</td></tr><tr><td>2024-05</td><td class='num'>44,683,494.88</td><td class='num'>43,271,080.46</td><td class='num'>87,954,575.34</td><td class='num'>2,462,157.51</td><td class='num'>175</td></tr><tr><td>2024-06</td><td class='num'>30,775,119.89</td><td class='num'>31,270,541.39</td><td class='num'>62,045,661.28</td><td class='num'>1,583,976.01</td><td class='num'>126</td></tr><tr><td>2024-07</td><td class='num'>56,760,520.00</td><td class='num'>57,576,563.74</td><td class='num'>114,337,083.74</td><td class='num'>1,027,692.27</td><td class='num'>191</td></tr><tr><td>2024-08</td><td class='num'>36,003,231.67</td><td class='num'>32,180,171.40</td><td class='num'>68,183,403.07</td><td class='num'>4,351,232.54</td><td class='num'>156</td></tr><tr><td>2024-09</td><td class='num'>17,372,545.00</td><td class='num'>21,602,856.27</td><td class='num'>38,975,401.27</td><td class='num'>120,441.27</td><td class='num'>133</td></tr><tr><td>2024-10</td><td class='num'>7,036,698.00</td><td class='num'>7,155,624.49</td><td class='num'>14,192,322.49</td><td class='num'>1,514.78</td><td class='num'>166</td></tr><tr><td>2024-11</td><td class='num'>5,861,599.00</td><td class='num'>5,806,482.00</td><td class='num'>11,668,081.00</td><td class='num'>56,631.78</td><td class='num'>112</td></tr><tr><td>2024-12</td><td class='num'>2,496,515.36</td><td class='num'>2,552,932.57</td><td class='num'>5,049,447.93</td><td class='num'>214.57</td><td class='num'>113</td></tr><tr><td>2025-01</td><td class='num'>505,840.88</td><td class='num'>501,634.92</td><td class='num'>1,007,475.80</td><td class='num'>4,420.53</td><td class='num'>62</td></tr><tr><td>2025-02</td><td class='num'>228,968.00</td><td class='num'>250,620.67</td><td class='num'>479,588.67</td><td class='num'>7,308.86</td><td class='num'>40</td></tr><tr><td>2025-03</td><td class='num'>275,000.00</td><td class='num'>276,157.45</td><td class='num'>551,157.45</td><td class='num'>15,776.41</td><td class='num'>40</td></tr><tr><td>2025-04</td><td class='num'>3,170,000.00</td><td class='num'>3,174,135.00</td><td class='num'>6,344,135.00</td><td class='num'>1,641.41</td><td class='num'>56</td></tr><tr><td>2025-05</td><td class='num'>1,624,121.00</td><td class='num'>1,594,289.59</td><td class='num'>3,218,410.59</td><td class='num'>66,092.82</td><td class='num'>48</td></tr><tr><td>2025-06</td><td class='num'>4,923,149.04</td><td class='num'>4,904,962.40</td><td class='num'>9,828,111.44</td><td class='num'>51,266.39</td><td class='num'>57</td></tr><tr><td>2025-07</td><td class='num'>790,000.00</td><td class='num'>840,340.46</td><td class='num'>1,630,340.46</td><td class='num'>713.00</td><td class='num'>59</td></tr><tr><td>2025-08</td><td class='num'>2,354,500.00</td><td class='num'>2,355,206.00</td><td class='num'>4,709,706.00</td><td class='num'>7.00</td><td class='num'>50</td></tr></table></div>
+
+<h3>บัญชี TTB 118-1-07307-1 (ปัญญา)</h3>
+<p>ยอดเฉลี่ย <b>1,064,152</b> บาท | Turnover รวม <b>208,297,516</b> บาท |
+อัตรา Turnover/ยอดเฉลี่ย = <b>195.7 เท่า</b> | ยอดสูงสุด 7,596,669 บาท | ยอดต่ำสุด 0 บาท</p>
+<div class="grid2">
+<div class="chart-box"><canvas id="bal118Chart"></canvas></div>
+<div class="chart-box"><canvas id="io118Chart"></canvas></div>
+</div>
+<div class="table-wrap"><table><tr><th>เดือน</th><th>เงินเข้า (บาท)</th><th>เงินออก (บาท)</th><th>Turnover (บาท)</th><th>ยอดคงเหลือสิ้นเดือน (บาท)</th><th>จำนวนรายการ</th></tr><tr><td>2024-01</td><td class='num'>0.00</td><td class='num'>19,597,253.00</td><td class='num'>19,597,253.00</td><td class='num'>1,444.00</td><td class='num'>55</td></tr><tr><td>2024-02</td><td class='num'>0.00</td><td class='num'>22,421,903.00</td><td class='num'>22,421,903.00</td><td class='num'>2,041.00</td><td class='num'>56</td></tr><tr><td>2024-03</td><td class='num'>0.00</td><td class='num'>19,901,503.00</td><td class='num'>19,901,503.00</td><td class='num'>251,738.00</td><td class='num'>48</td></tr><tr><td>2024-04</td><td class='num'>1,880,760.00</td><td class='num'>24,427,503.00</td><td class='num'>26,308,263.00</td><td class='num'>1,995.00</td><td class='num'>61</td></tr><tr><td>2024-05</td><td class='num'>0.00</td><td class='num'>27,097,503.00</td><td class='num'>27,097,503.00</td><td class='num'>351,492.00</td><td class='num'>56</td></tr><tr><td>2024-06</td><td class='num'>2,220,000.00</td><td class='num'>25,605,003.00</td><td class='num'>27,825,003.00</td><td class='num'>1,652,489.00</td><td class='num'>50</td></tr><tr><td>2024-07</td><td class='num'>10,110,000.00</td><td class='num'>34,657,003.00</td><td class='num'>44,767,003.00</td><td class='num'>9,986.00</td><td class='num'>61</td></tr><tr><td>2024-08</td><td class='num'>4,679,999.60</td><td class='num'>13,063,385.60</td><td class='num'>17,743,385.20</td><td class='num'>9,000.00</td><td class='num'>61</td></tr><tr><td>2024-09</td><td class='num'>0.00</td><td class='num'>1,530,050.00</td><td class='num'>1,530,050.00</td><td class='num'>2,950.00</td><td class='num'>31</td></tr><tr><td>2024-10</td><td class='num'>0.00</td><td class='num'>22,950.00</td><td class='num'>22,950.00</td><td class='num'>0.00</td><td class='num'>20</td></tr><tr><td>2024-11</td><td class='num'>0.00</td><td class='num'>1,052,000.00</td><td class='num'>1,052,000.00</td><td class='num'>0.00</td><td class='num'>4</td></tr><tr><td>2024-12</td><td class='num'>0.00</td><td class='num'>1,000.00</td><td class='num'>1,000.00</td><td class='num'>0.00</td><td class='num'>2</td></tr><tr><td>2025-01</td><td class='num'>2,600.00</td><td class='num'>14,100.00</td><td class='num'>16,700.00</td><td class='num'>2,000.00</td><td class='num'>10</td></tr><tr><td>2025-02</td><td class='num'>12,000.00</td><td class='num'>1,000.00</td><td class='num'>13,000.00</td><td class='num'>0.00</td><td class='num'>3</td></tr></table></div>
+</section>
+
+<section id="wealth">
+<h2>7. ความร่ำรวยผิดปกติ (Unusual Wealth Indicators)</h2>
+
+<h3>1. ปริมาณเงินที่ไหลผ่าน</h3>
+<p>เงินไหลผ่าน 6 บัญชีรวม ~749 ล้านบาท (เข้า) และ ~803 ล้านบาท (ออก) ในช่วง ~22 เดือน (เฉลี่ย ~34-36 ล้านบาท/เดือน)
+ถือว่าสูงผิดปกติมากเมื่อเทียบกับรายได้บุคคลธรรมดา และไม่สอดคล้องกับโปรไฟล์อาชีพทั่วไป</p>
+
+<h3>2. บัญชีไม่มีการสะสมความมั่งคั่ง (Pass-through Pattern)</h3>
+<p>แม้มีเงินหมุนเวียนสูง แต่ยอดคงเหลือปลายเดือนเฉลี่ยของบัญชีหลักอยู่ที่เพียง ~1,251,692 บาท
+และ ~1,064,152 บาท ตามลำดับ และมักใกล้ 0 บาททุกสิ้นเดือน
+บ่งชี้ว่าบัญชีถูกใช้เป็น "ทางผ่าน" ของเงิน ไม่ใช่บัญชีออมทรัพย์/รายได้ปกติของบุคคลธรรมดา</p>
+
+<h3>3. แหล่งที่มาของเงินเข้า - ผู้โอนจำนวนมากจากบุคคลภายนอก</h3>
+<p>มีบัญชีภายนอก <b>192</b> บัญชี โอนเงินเข้ามาในเครือข่าย โดย <b>63</b> บัญชี
+โอนเข้ารวมกันเกิน 1 ล้านบาท คิดเป็นมูลค่ารวม <b>375,256,397.27</b> บาท
+การมีผู้โอนเงินจำนวนมากจากหลากหลายบุคคลเข้าบัญชีเดียวกันในมูลค่าสูง เข้าข่ายลักษณะ "บัญชีรับเงินจากผู้เสียหายหลายราย" ของอาชญากรรมทางการเงิน/หลอกลวงลงทุน</p>
+<div class="table-wrap"><table><tr><th>#</th><th>เลขบัญชีผู้โอน</th><th>ชื่อผู้โอน</th><th>จำนวนเงิน (บาท)</th></tr><tr><td>1</td><td>003-2-03142-2</td><td>น.ส.ดรณ์ เทียนถาวรวงษ์</td><td class='num'>52,681,000.00</td></tr><tr><td>2</td><td>003-2-03142-2</td><td>น.ส. ดรณ์ เทียนถาวรวงษ์</td><td class='num'>43,826,436.00</td></tr><tr><td>3</td><td>101-7-67079-3</td><td>MS. DORN TEANTAVORNWONG</td><td class='num'>25,730,900.00</td></tr><tr><td>4</td><td>613-2-04998-8</td><td>นาย จรูญ ขนอม</td><td class='num'>24,665,000.00</td></tr><tr><td>5</td><td>697-2-08967-0</td><td>นาย อัณณพ ล้วนพร</td><td class='num'>21,630,750.00</td></tr><tr><td>6</td><td>193-1-10507-4</td><td>นาย ณัฐพงษ์ ชวาลรัตนสกุล</td><td class='num'>20,923,231.27</td></tr><tr><td>7</td><td>ฝากเงินสด</td><td>nan</td><td class='num'>15,168,000.00</td></tr><tr><td>8</td><td>735-2-45364-6</td><td>นาย กฤษฎา เดี้ยมมณี</td><td class='num'>11,890,000.00</td></tr><tr><td>9</td><td>163-8-53199-9</td><td>นาย อรรถพล บุญธรรม</td><td class='num'>8,700,000.00</td></tr><tr><td>10</td><td>474-2-16088-8</td><td>นาย ชูศักดิ์ จารุศิริพิพัฒน์</td><td class='num'>8,000,000.00</td></tr><tr><td>11</td><td>683-2-09651-2</td><td>MR JAROON KHANOM</td><td class='num'>7,980,000.00</td></tr><tr><td>12</td><td>096-1-04028-0</td><td>น.ส. ดรณ์ เทียนถาวรวงษ์</td><td class='num'>7,936,300.00</td></tr><tr><td>13</td><td>868-2-30755-3</td><td>นาย นิพนธ์ วัฒนะสุวรรณกร</td><td class='num'>7,440,000.00</td></tr><tr><td>14</td><td>697-2-13999-6</td><td>นาย สมัคร ตันทัตสวัสดิ์</td><td class='num'>7,300,000.00</td></tr><tr><td>15</td><td>1013447</td><td>DORN TEANTAVORNWONG</td><td class='num'>5,999,900.00</td></tr><tr><td>16</td><td>003-2-06666-8</td><td>น.ส.ดรณ์ เทียนถาวรวงษ์</td><td class='num'>4,961,000.00</td></tr><tr><td>17</td><td>599-1-00058-7</td><td>นาย นิรัตน์ แสนวงค์</td><td class='num'>4,700,000.00</td></tr><tr><td>18</td><td>613-2-03759-9</td><td>นาง พรรณี ขนอม</td><td class='num'>4,410,000.00</td></tr><tr><td>19</td><td>021-8-17799-9</td><td>นาย โกมินทร์ ศรีวรพรรณ์</td><td class='num'>3,977,000.00</td></tr><tr><td>20</td><td>758-2-96585-9</td><td>น.ส. ทิพย์สุคนธ์ อยู่คง</td><td class='num'>3,850,000.00</td></tr></table></div>
+
+<h3>4. ปลายทางของเงินออก - กระจายไปหลายบัญชี</h3>
+<p>เงินที่โอนออกจากเครือข่ายไปยังบุคคลภายนอก <b>276</b> บัญชี โดย <b>41</b> บัญชี
+ได้รับเกิน 1 ล้านบาท รวม <b>436,479,071.00</b> บาท และมีเงินรวม <b>53,763,994.37</b> บาท
+ที่ไหลออกจากเครือข่ายมากกว่าที่ไหลเข้า (net leakage) ซึ่งอาจเป็นเงินที่ถูกแบ่งจ่ายให้ผู้ร่วมขบวนการ/นำไปแปลงเป็นทรัพย์สิน</p>
+
+<h3>5. ข้อเสนอแนะการตรวจสอบเพิ่มเติม</h3>
+<ul class="findings">
+<li>ตรวจสอบแหล่งที่มาของเงินจากผู้โอน 63 บัญชีที่โอนเข้า >1 ล้านบาท ว่าเป็นเหยื่อ/ผู้เสียหายจากคดีอื่นหรือไม่</li>
+<li>ตรวจสอบปลายทางเงิน 41 บัญชีที่รับเงินออก >1 ล้านบาท ว่าเชื่อมโยงกับทรัพย์สิน (บ้าน รถ ที่ดิน) ของผู้ต้องหาหรือไม่</li>
+<li>ตรวจสอบรายการเช็คคืน มูลค่า 7.9 ล้านบาท และ 4 ล้านบาท x2 ว่าเกี่ยวข้องกับการหมุนเช็ค (kiting) หรือไม่</li>
+<li>ขอข้อมูลรายได้ที่แจ้งต่อกรมสรรพากร เปรียบเทียบกับเงินเข้าบัญชีรวม 749 ล้านบาท</li>
+</ul>
+</section>
+
+</main>
+<footer>สร้างโดย Claude | ข้อมูลจากไฟล์ ALL STM PANYA.xlsx (ชีต "รวมเรียงวันตัดซ้ำ FINAL") | เพื่อใช้ในการตรวจสอบภายในเท่านั้น</footer>
+
+<script>
+const cd = {"acctLabels": ["044-2-76003-9", "118-1-07307-1", "388-2-18876-3", "388-3-00418-2", "101-9-44453-6", "014-8-11929-5"], "acctIn": [425110187.09, 291844784.6, 16146247.0, 100000.0, 0.0, 15827500.0], "acctOut": [446908758.46000004, 274705756.6, 56771398.0, 3200.0, 6081000.0, 18322600.0], "sendersLabels": ["นาย ปัญญา  ไกรภักดีกุล | 044-2", "นาย ปัญญา ไกรภักดีกุล | 388-2-", "น.ส.ดรณ์ เทียนถาวรวงษ์ | 003-2", "น.ส. ดรณ์ เทียนถาวรวงษ์ | 003-", "MS. DORN TEANTAVORNWONG | 101-", "นาย จรูญ ขนอม | 613-2-04998-8", "นาย อัณณพ ล้วนพร | 697-2-08967", "นาย ณัฐพงษ์ ชวาลรัตนสกุล | 193", "นาง ภัคญดา จั่นไร่ขิง | 014-8-", "nan | ฝากเงินสด"], "sendersData": [245776172.0, 56771398.0, 52681000.0, 43826436.0, 25730900.0, 24665000.0, 21630750.0, 20923231.27, 18322600.0, 15168000.0], "recipientsLabels": ["นาย ปัญญา ไกรภักดีกุล | 118-1-", "nan | ถอนเงิน", "น.ส.ดรณ์ เทียนถาวรวงษ์ | 003-2", "นาย ปัญญา  ไกรภักดีกุล | 044-2", "น.ส. ดรณ์ เทียนถาวรวงษ์ | 003-", "นาย จรูญ ขนอม | 613-2-04998-8", "นาย ปัญญา ไกรภักดีกุล | 388-2-", "นาง ภัคญดา จั่นไร่ขิง | 014-8-", "นาย อัณณพ ล้วนพร | 697-2-08967", "นาย อรรถพล บุญธรรม | 163-8-531"], "recipientsData": [228186000.0, 182621600.0, 93211740.0, 76913198.0, 24880740.0, 21890000.0, 16146247.0, 15827500.0, 14568000.0, 8700000.0], "monthlyLabels": ["2023-10", "2023-11", "2023-12", "2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08"], "monthlyData": [30558639.53, 60958107.86, 59613176.269999996, 91207785.79, 91951203.06, 92567224.92, 88579088.59, 118667078.34, 90345664.28, 179517086.74, 97137568.27, 55488911.27, 31236272.49, 27818081.0, 19331447.93, 17185675.8, 492588.67, 6473157.45, 16266135.0, 14140410.59, 18763111.44, 1630340.46, 4709706.0], "merchantLabels": ["ADVANCED WIRELESS NETWORK", "BANK OF AYUD", "CENTRAL PLAZA HOTEL PUBLI", "บริษัท แอดวานซ์ เอ็มเปย์ ", "SIAM PARAGON RETAIL CO.,L", "เอไอเอ", "อีซี่พาส", "ประกันชีวิตรายบุคคล-โตเกี", "wirath teantavornwon", "ไลน์แมน"], "merchantData": [103862.0, 96664.0, 84649.14, 77813.65, 62014.369999999995, 52765.69, 51900.0, 41368.0, 28762.0, 20394.0], "m044Labels": ["2023-10", "2023-11", "2023-12", "2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08"], "m044Balance": [2101298.84, 4465790.98, 3351043.21, 764914.42, 1920461.78, 1116477.86, 68743.09, 2462157.51, 1583976.01, 1027692.27, 4351232.54, 120441.27, 1514.78, 56631.78, 214.57, 4420.53, 7308.86, 15776.41, 1641.41, 66092.82, 51266.39, 713.0, 7.0], "m044In": [16189830.0, 31661300.0, 29249214.25, 34562202.0, 33667423.71, 35880869.0, 29038045.41, 44683494.88, 30775119.89, 56760520.0, 36003231.67, 17372545.0, 7036698.0, 5861599.0, 2496515.36, 505840.88, 228968.0, 275000.0, 3170000.0, 1624121.0, 4923149.04, 790000.0, 2354500.0], "m044Out": [14368809.53, 29296807.86, 30363962.02, 35298330.79, 34361876.35, 36684852.92, 29727780.18, 43271080.46, 31270541.39, 57576563.74, 32180171.4, 21602856.27, 7155624.49, 5806482.0, 2552932.57, 501634.92, 250620.66999999998, 276157.45, 3174135.0, 1594289.5899999999, 4904962.4, 840340.46, 2355206.0], "m118Labels": ["2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02"], "m118Balance": [1444.0, 2041.0, 251738.0, 1995.0, 351492.0, 1652489.0, 9986.0, 9000.0, 2950.0, 0.0, 0.0, 0.0, 2000.0, 0.0], "m118In": [0.0, 0.0, 0.0, 1880760.0, 0.0, 2220000.0, 10110000.0, 4679999.6, 0.0, 0.0, 0.0, 0.0, 2600.0, 12000.0], "m118Out": [19597253.0, 22421903.0, 19901503.0, 24427503.0, 27097503.0, 25605003.0, 34657003.0, 13063385.6, 1530050.0, 22950.0, 1052000.0, 1000.0, 14100.0, 1000.0]};
+const fmtBaht = v => v.toLocaleString('th-TH', {maximumFractionDigits:0});
+const colors = ['#4F81BD','#C0504D','#9BBB59','#8064A2','#4BACC6','#F79646','#2C4D75','#772C2A','#5F7530','#4A3B5C','#1F6680','#985A16'];
+
+function barChart(id, labels, datasets, opts={}) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels: labels, datasets: datasets },
+    options: Object.assign({ responsive:true, maintainAspectRatio:false,
+      scales: { y: { ticks: { callback: fmtBaht } } } }, opts)
+  });
+}
+function lineChart(id, labels, datasets) {
+  new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels: labels, datasets: datasets },
+    options: { responsive:true, maintainAspectRatio:false,
+      scales: { y: { ticks: { callback: fmtBaht } } } }
+  });
+}
+
+barChart('acctChart', cd.acctLabels, [
+  { label: 'เงินเข้า', data: cd.acctIn, backgroundColor: '#4F81BD' },
+  { label: 'เงินออก', data: cd.acctOut, backgroundColor: '#C0504D' }
+]);
+
+barChart('sendersChart', cd.sendersLabels, [
+  { label: 'จำนวนเงินรวม', data: cd.sendersData, backgroundColor: '#4F81BD' }
+], { indexAxis: 'y' });
+
+barChart('recipientsChart', cd.recipientsLabels, [
+  { label: 'จำนวนเงินรวม', data: cd.recipientsData, backgroundColor: '#C0504D' }
+], { indexAxis: 'y' });
+
+lineChart('monthlyChart', cd.monthlyLabels, [
+  { label: 'มูลค่าธุรกรรมรวม', data: cd.monthlyData, borderColor: '#2F5496', backgroundColor: 'rgba(47,84,150,0.15)', fill:true, tension:0.2 }
+]);
+
+new Chart(document.getElementById('merchantChart'), {
+  type: 'pie',
+  data: { labels: cd.merchantLabels, datasets: [{ data: cd.merchantData, backgroundColor: colors }] },
+  options: { responsive:true, maintainAspectRatio:false }
+});
+
+lineChart('bal044Chart', cd.m044Labels, [
+  { label: 'ยอดคงเหลือสิ้นเดือน (044)', data: cd.m044Balance, borderColor: '#2F5496', backgroundColor:'rgba(47,84,150,0.15)', fill:true, tension:0.2 }
+]);
+barChart('io044Chart', cd.m044Labels, [
+  { label: 'เงินเข้า', data: cd.m044In, backgroundColor: '#4F81BD' },
+  { label: 'เงินออก', data: cd.m044Out, backgroundColor: '#C0504D' }
+]);
+
+lineChart('bal118Chart', cd.m118Labels, [
+  { label: 'ยอดคงเหลือสิ้นเดือน (118)', data: cd.m118Balance, borderColor: '#2F5496', backgroundColor:'rgba(47,84,150,0.15)', fill:true, tension:0.2 }
+]);
+barChart('io118Chart', cd.m118Labels, [
+  { label: 'เงินเข้า', data: cd.m118In, backgroundColor: '#4F81BD' },
+  { label: 'เงินออก', data: cd.m118Out, backgroundColor: '#C0504D' }
+]);
+</script>
+</body>
+</html>
